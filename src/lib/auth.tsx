@@ -8,18 +8,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-
-export type AuthUser = {
-  id: string
-  email: string
-  name: string
-}
-
-export type DemoUser = {
-  id: string
-  email: string
-  name: string
-}
+import * as supabase from './supabase'
+import type { AuthUser, DemoUser } from '../types'
 
 type AuthStatus = 'unknown' | 'authenticated' | 'unauthenticated'
 
@@ -38,7 +28,6 @@ type AuthContextValue = {
 
 const KEY_USER = 'briefready.demo.session'
 const KEY_USERS = 'briefready.demo.users'
-const KEY_SESSION = 'briefready.demo.password'
 
 type DemoRecord = { name: string; email: string; password: string }
 
@@ -68,9 +57,9 @@ const readSession = (): DemoUser | null => {
   }
 }
 
-const configured = (import.meta as unknown as { env?: Record<string,string> }).env?.VITE_SUPABASE_URL
-
 const noop = { ok: true } as const
+
+const configured = Boolean((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_URL)
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
@@ -81,79 +70,117 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Real provider session is restored by the auth hook below when configured.
     // Demo session is always recoverable for the local workflow.
-    setUser(readSession())
-    setStatus(readSession() ? 'authenticated' : 'unauthenticated')
+    if (supabase.supabase) {
+      supabase.supabase.auth.onAuthStateChange((_, session) => {
+        const u = session?.user
+        const newUser: AuthUser | null = u ? {
+          id: u.id,
+          email: u.email ?? '',
+          name: u.user_metadata?.name ?? '',
+        } : null
+        setUser(newUser)
+        setStatus(newUser ? 'authenticated' : 'unauthenticated')
+      })
+    } else {
+      const session = readSession()
+      setUser(session)
+      setStatus(session ? 'authenticated' : 'unauthenticated')
+    }
   }, [])
 
   const signIn = async (email: string, password: string) => {
+    if (supabase.supabase) {
+      const { data, error } = await supabase.supabase.auth.signInWithPassword({ email, password })
+      if (error) return { ok: false, error: error.message }
+      return { ok: true }
+    }
+    // Demo mode
     const users = readUsers()
-    const found = users.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password,
-    )
+    const found = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password)
     if (!found) return { ok: false, error: 'Incorrect email or password.' }
     const session: DemoUser = { id: String(found.name).replace(/\s+/g, '-').toLowerCase(), email: found.email, name: found.name }
-    try {
-      localStorage.setItem(KEY_USER, JSON.stringify(session))
-    } catch {
-      /* ignore */
-    }
+    try { localStorage.setItem(KEY_USER, JSON.stringify(session)) } catch { /* ignore */ }
     setUser(session)
     setStatus('authenticated')
-    return noop
+    return { ok: true }
   }
 
   const signUp = async (name: string, email: string, password: string) => {
-    if (readUsers().some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+    if (supabase.supabase) {
+      const { error } = await supabase.supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { name } }
+      })
+      if (error) return { ok: false, error: error.message }
+      return { ok: true, needsConfirm: true }
+    }
+    // Demo mode
+    if (readUsers().some(u => u.email.toLowerCase() === email.toLowerCase())) {
       return { ok: false, error: 'An account with this email already exists.' }
     }
     const record: DemoRecord = { name, email, password }
     writeUsers([...readUsers(), record])
     const session: DemoUser = { id: name.toLowerCase().replace(/\s+/g, '-'), email, name }
-    try {
-      localStorage.setItem(KEY_USER, JSON.stringify(session))
-    } catch {
-      /* ignore */
-    }
+    try { localStorage.setItem(KEY_USER, JSON.stringify(session)) } catch { /* ignore */ }
     setUser(session)
     setStatus('authenticated')
-    return noop
+    return { ok: true }
   }
 
   const signOut = async () => {
-    try {
-      localStorage.removeItem(KEY_USER)
-    } catch {
-      /* ignore */
+    if (supabase.supabase) {
+      await supabase.supabase.auth.signOut()
+      return
     }
+    try { localStorage.removeItem(KEY_USER) } catch { /* ignore */ }
     setUser(null)
     setStatus('unauthenticated')
   }
 
   const resetPassword = async (email: string) => {
-    if (!readUsers().some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+    if (supabase.supabase) {
+      const { error } = await supabase.supabase.auth.resetPasswordForEmail(email)
+      if (error) return { ok: false, error: error.message }
+      return { ok: true }
+    }
+    // Demo mode - always succeeds silently
+    if (!readUsers().some(u => u.email.toLowerCase() === email.toLowerCase())) {
       return { ok: false, error: 'No account exists for that email address.' }
     }
-    // Password resets are handled by Supabase when configured.
-    return noop
+    return { ok: true }
   }
 
   const updateProfile = async (name: string) => {
     if (!user) return { ok: false, error: 'Not signed in.' }
+    if (supabase.supabase) {
+      const { error } = await supabase.supabase.auth.updateUser({ data: { name } })
+      if (error) return { ok: false, error: error.message }
+      setUser({ ...user, name })
+      return { ok: true }
+    }
+    // Demo mode
     const users = readUsers()
-    const idx = users.findIndex((u) => u.email.toLowerCase() === user.email.toLowerCase())
+    const idx = users.findIndex(u => u.email.toLowerCase() === user.email.toLowerCase())
     if (idx >= 0) users[idx] = { ...users[idx], name }
     writeUsers(users)
     setUser({ ...user, name })
-    return noop
+    return { ok: true }
   }
 
   const updatePassword = async (password: string) => {
     if (!user) return { ok: false, error: 'Not signed in.' }
+    if (supabase.supabase) {
+      const { error } = await supabase.supabase.auth.updateUser({ password })
+      if (error) return { ok: false, error: error.message }
+      return { ok: true }
+    }
+    // Demo mode
     const users = readUsers()
-    const idx = users.findIndex((u) => u.email.toLowerCase() === user.email.toLowerCase())
+    const idx = users.findIndex(u => u.email.toLowerCase() === user.email.toLowerCase())
     if (idx >= 0) users[idx] = { ...users[idx], password }
     writeUsers(users)
-    return noop
+    return { ok: true }
   }
 
   return (
@@ -161,8 +188,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         status,
-        isDemo: true,
-        isConfigured: Boolean(configured),
+        isDemo: !configured,
+        isConfigured: configured,
         signIn,
         signUp,
         signOut,

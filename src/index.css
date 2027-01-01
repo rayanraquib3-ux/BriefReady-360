@@ -1,4 +1,48 @@
 @import "tailwindcss";
-body{background:#eef1f6;color:#17233c;font-family:Verdana,system-ui,sans-serif}
-button{cursor:pointer}
-:focus-visible{outline:3px solid #3557d6;outline-offset:2px}
+
+:root {
+  --color-primary: 230 118 59;
+  --color-primary-dark: 248 113 11;
+  --color-bg: 238 241 246;
+  --color-bg-dark: 17 31 61;
+  --color-surface: 255 255 255;
+  --color-surface-dark: 31 41 55;
+  --color-text: 23 35 52;
+  --color-text-dark: 248 250 252;
+  --color-border: 220 224 234;
+  --color-border-dark: 55 65 81;
+}
+
+.dark {
+  --color-primary: 248 113 11;
+}
+
+body {
+  background: #eef1f6;
+  color: #17233c;
+  font-family: Verdana, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.dark body {
+  background: #0f1f3d;
+  color: #f8fafc;
+}
+
+button {
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+:focus-visible {
+  outline: 3px solid #3557d6;
+  outline-offset: 2px;
+}
+
+/* Smooth transitions for theme changes */
+* {
+  transition-property: color, background-color, border-color;
+  transition-duration: 200ms;
+  transition-timing-function: ease-in-out;
+}
