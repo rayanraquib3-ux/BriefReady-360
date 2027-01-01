@@ -208,6 +208,7 @@ function Dashboard() {
   const nav = [
     { k: 'dashboard', label: 'Dashboard' }, { k: 'new', label: 'Scope Audit' }, { k: 'drafts', label: 'My Drafts' },
     { k: 'saved', label: 'Saved Projects' }, { k: 'templates', label: 'Templates' }, { k: 'settings', label: 'Settings' }, { k: 'help', label: 'Help / Docs' },
+    { k: 'about', label: 'About Us' }, { k: 'contact', label: 'Contact' },
   ]
   const activeProject = activeId ? projects.find((p: any) => p.id === activeId) ?? null : null
   const workspaceKey = `${activeId ?? 'new'}:${boot?.id ?? 'new'}`
@@ -228,6 +229,12 @@ function Dashboard() {
           ))}
         </nav>
         <button onClick={() => signOut()} className="text-left px-3 py-2 rounded-lg text-sm text-white/60 hover:text-white hover:bg-white/5 transition">Logout</button>
+        <div className="mt-4 pt-4 border-t border-white/10 text-xs text-white/50 space-y-1">
+          <div className="font-semibold text-white/70">Freelancer Contact</div>
+          <div>Rayan Raquib</div>
+          <div>rayanraquib3@gmail.com</div>
+          <div>github.com/rayanraquib3-ux</div>
+        </div>
       </aside>
       <main className="flex-1 p-8 overflow-auto">
         <header className="mb-6 flex items-center justify-between">
@@ -269,6 +276,8 @@ function Dashboard() {
         {screen === 'templates' && <Templates onUse={useTemplate} />}
         {screen === 'settings' && <Settings settings={settings} setSettings={setSettings} projects={projects} onClearAllData={clearAllData} />}
         {screen === 'help' && <Help />}
+        {screen === 'about' && <About />}
+        {screen === 'contact' && <Contact />}
       </main>
     </div>
   )
@@ -674,6 +683,62 @@ function AuditWorkspace({ initial, bootstrap, defaultName, exportOpts, onSave, o
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+function About() {
+  return (
+    <div className="max-w-3xl space-y-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+        <h3 className="text-lg font-semibold text-[#0f1f3d]">About BriefReady 360</h3>
+        <p className="text-sm text-slate-600">
+          BriefReady 360 is a scope-auditing tool built for freelancers. Paste a vague client message and it flags what is confirmed,
+          unclear or missing, gives a prioritized question list, and produces a clean project brief — so you stop guessing and start quoting.
+        </p>
+        <p className="text-sm text-slate-600">
+          Built by <span className="font-medium text-[#0f1f3d]">Rayan Raquib</span>, a freelance developer. Accounts and projects are stored in this browser (demo mode);
+          connecting Supabase makes them sync across devices.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function Contact() {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [message, setMessage] = useState('')
+  const [sent, setSent] = useState(false)
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const subject = encodeURIComponent(`BriefReady inquiry from ${name || 'a visitor'}`)
+    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`)
+    window.location.href = `mailto:rayanraquib3@gmail.com?subject=${subject}&body=${body}`
+    setSent(true)
+  }
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <h3 className="text-lg font-semibold text-[#0f1f3d]">Contact the developer</h3>
+        <div className="text-sm text-slate-600 space-y-1">
+          <div><span className="font-medium text-[#0f1f3d]">Name:</span> Rayan Raquib</div>
+          <div><span className="font-medium text-[#0f1f3d]">Email:</span> rayanraquib3@gmail.com</div>
+          <div><span className="font-medium text-[#0f1f3d]">GitHub:</span> github.com/rayanraquib3-ux</div>
+        </div>
+        {sent ? (
+          <p className="text-sm text-emerald-600">Your email app should open with the message. Thanks!</p>
+        ) : (
+          <form onSubmit={submit} className="space-y-3 pt-2">
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" required className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#e8743b]/40 focus:border-[#e8743b] transition" />
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Your email" required className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#e8743b]/40 focus:border-[#e8743b] transition" />
+            <textarea value={message} onChange={e => setMessage(e.target.value)} placeholder="Message" rows={4} required className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#e8743b]/40 focus:border-[#e8743b] transition resize-y" />
+            <button type="submit" className="rounded-lg bg-[#e8743b] hover:bg-[#d9652c] px-4 py-2.5 text-white text-sm font-medium shadow-sm transition">Send message</button>
+          </form>
+        )}
+      </div>
     </div>
   )
 }
