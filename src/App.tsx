@@ -42,6 +42,7 @@ export default function App() {
 function Shell() {
   const { status } = useAuth()
   if (status === 'unknown') return <div className="p-8 text-center text-slate-500">Loading…</div>
+  if (status === 'unauthenticated') return <AuthScreen />
   return <Dashboard />
 }
 
@@ -270,6 +271,7 @@ function Dashboard() {
         {screen === 'templates' && <Templates onUse={useTemplate} />}
         {screen === 'settings' && <Settings settings={settings} setSettings={setSettings} projects={projects} onClearAllData={clearAllData} />}
         {screen === 'help' && <Help />}
+        {screen === 'about' && <About />}
       </main>
     </div>
   )
@@ -682,16 +684,30 @@ function AuditWorkspace({ initial, bootstrap, defaultName, exportOpts, onSave, o
 function About() {
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
         <h3 className="text-lg font-semibold text-[#0f1f3d]">About BriefReady 360</h3>
         <p className="text-sm text-slate-600">
           BriefReady 360 is a scope-auditing tool built for freelancers. Paste a vague client message and it flags what is confirmed,
           unclear or missing, gives a prioritized question list, and produces a clean project brief — so you stop guessing and start quoting.
         </p>
-        <p className="text-sm text-slate-600">
-          Accounts and projects are stored in this browser (demo mode);
-          connecting Supabase makes them sync across devices.
-        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-xl bg-slate-50 p-4 space-y-1">
+            <h4 className="text-sm font-medium text-[#0f1f3d]">How it works</h4>
+            <p className="text-xs text-slate-600">Paste the client message, run the audit, review the scope check, then copy or export the brief.</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4 space-y-1">
+            <h4 className="text-sm font-medium text-[#0f1f3d]">What you get</h4>
+            <p className="text-xs text-slate-600">A clarity score, a prioritized question list, a draft project brief, and a who-pays-what matrix.</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4 space-y-1">
+            <h4 className="text-sm font-medium text-[#0f1f3d]">Data storage</h4>
+            <p className="text-xs text-slate-600">Demo mode keeps everything in this browser. Connecting Supabase syncs projects across devices.</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4 space-y-1">
+            <h4 className="text-sm font-medium text-[#0f1f3d]">Templates</h4>
+            <p className="text-xs text-slate-600">Start from proven scope-audit checklists for stores, sites, branding, apps and more.</p>
+          </div>
+        </div>
       </div>
     </div>
   )
