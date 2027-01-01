@@ -4,6 +4,73 @@ import { AuthProvider, useAuth } from './lib/auth'
 
 type Settings = { defaultName: string; exportPriorities: boolean; includeQuestions: boolean }
 
+type ScopeBlock = { inScope: string[]; outOfScope: string[]; assumptions: string[] }
+type Handover = { acceptance: string[]; clientProvides: string[] }
+type BriefParts = { scope: ScopeBlock; handover: Handover }
+type Version = { id: string; at: string; brief: string; name: string }
+type DiffLine = { mark: 'same' | 'add' | 'del'; text: string }
+
+const EMPTY_SCOPE: ScopeBlock = { inScope: [], outOfScope: [], assumptions: [] }
+const EMPTY_HANDOVER: Handover = { acceptance: [], clientProvides: [] }
+
+const COMMERCIAL_POINTS = [
+  'Launch date', 'Platform', 'Budget', 'Payments', 'Content owner',
+  'Shipping', 'GST invoicing', 'Third-party fees',
+]
+
+const parseLines = (text: string): string[] => text.split('\n').map(l => l.trim()).filter(Boolean)
+const toLines = (items: string[]): string => items.join('\n')
+
+const detectRisks = (text: string): string[] => {
+  const risks: string[] = []
+  if (/\b(asap|soon|urgent|immediately)\b/i.test(text)) risks.push('Urgency is stated without a firm date.')
+  if (!/\b\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.test(text)) risks.push('No specific launch date found.')
+  if (/\b(budget|cheap|affordable)\b/i.test(text) && !/(₹|rs\.?|inr)\s?\d/i.test(text)) risks.push('Budget mentioned without an amount.')
+  if (!/\b(upi|cod|cash on delivery|razorpay|card|payment gateway|checkout)\b/i.test(text)) risks.push('Payment methods not specified.')
+  if (!/\b(client|customer|i|we)\s+(will|'ll)\s+(provide|send|give|supply)/i.test(text)) risks.push('Content ownership not clearly assigned.')
+  if (/\b(clean|modern|premium|minimal)\b/i.test(text) && !/\b(look|design|aesthetic|style|feel)\b/i.test(text)) risks.push('Design style is vague; ask for reference links.')
+  return risks
+}
+
+const commercialStats = (items: Item[]) => {
+  const confirmed = items.filter(i => COMMERCIAL_POINTS.includes(i.label) && i.status === 'Confirmed').length
+  return { confirmed, pct: Math.round((100 * confirmed) / COMMERCIAL_POINTS.length) }
+}
+
+function diffText(a: string, b: string): DiffLine[] {
+  const aLines = a.split('\n')
+  const bLines = b.split('\n')
+  const n = aLines.length
+  const m = bLines.length
+  const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0))
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      dp[i][j] = aLines[i] === bLines[j]
+        ? dp[i + 1][j + 1] + 1
+        : Math.max(dp[i + 1][j], dp[i][j + 1])
+    }
+  }
+  const out: DiffLine[] = []
+  let i = 0
+  let j = 0
+  while (i < n && j < m) {
+    if (aLines[i] === bLines[j]) {
+      out.push({ mark: 'same', text: aLines[i] })
+      i += 1
+      j += 1
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      out.push({ mark: 'del', text: aLines[i] })
+      i += 1
+    } else {
+      out.push({ mark: 'add', text: bLines[j] })
+      j += 1
+    }
+  }
+  while (i < n) { out.push({ mark: 'del', text: aLines[i] }); i += 1 }
+  while (j < m) { out.push({ mark: 'add', text: bLines[j] }); j += 1 }
+  return out
+}
+
 const SETTINGS_KEY = 'br_settings'
 const DEFAULT_SETTINGS: Settings = { defaultName: 'Untitled Project', exportPriorities: true, includeQuestions: true }
 
@@ -552,8 +619,14 @@ function AuditWorkspace({ initial, bootstrap, defaultName, exportOpts, onSave, o
   const [name, setName] = useState(initial?.name || bootstrap?.name || defaultName || 'Untitled Project')
   const [checklist, setChecklist] = useState<Record<string, boolean>>(initial?.checklist || {})
   const [matrix, setMatrix] = useState<Record<string, string>>(initial?.matrix || {})
+  const [scope, setScope] = useState<ScopeBlock>(initial?.scope || EMPTY_SCOPE)
+  const [handover, setHandover] = useState<Handover>(initial?.handover || EMPTY_HANDOVER)
   const [note, setNote] = useState('')
   const [projectId, setProjectId] = useState<string | null>(initial?.id ?? null)
+  const [versions, setVersions] = useState<Version[]>(initial?.versions || [])
+  const [diffA, setDiffA] = useState<string>('')
+  const [diffB, setDiffB] = useState<string>('')
+  const [showDiff, setShowDiff] = useState(false)
 
   const opts = { priorities: exportOpts?.priorities !== false, questions: exportOpts?.questions !== false }
 
@@ -569,7 +642,7 @@ function AuditWorkspace({ initial, bootstrap, defaultName, exportOpts, onSave, o
   const save = (draftFlag: boolean) => {
     const id = projectId ?? Date.now().toString()
     setProjectId(id)
-    onSave({ id, name, text, items, asked, brief, checklist, matrix, score: clarity(items), draft: draftFlag, updated: new Date().toISOString() })
+    onSave({ id, name, text, items, asked, brief, checklist, matrix, scope, handover, versions, score: clarity(items), draft: draftFlag, updated: new Date().toISOString() })
     setNote(draftFlag ? 'Saved as draft.' : 'Saved project.')
   }
   const copyBrief = () => navigator.clipboard.writeText(brief).then(() => setNote('Copied'), () => setNote('Copy failed'))
@@ -674,6 +747,98 @@ function AuditWorkspace({ initial, bootstrap, defaultName, exportOpts, onSave, o
             <button onClick={() => save(true)} className="rounded-lg bg-slate-200 hover:bg-slate-300 px-4 py-2 text-sm font-medium text-[#0f1f3d] transition">Save Draft</button>
             <button onClick={() => save(false)} className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-white text-sm font-medium shadow-sm transition">Save Project</button>
             {note && <span className="text-sm text-slate-500">{note}</span>}
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+            <h3 className="text-lg font-semibold text-[#0f1f3d]">Scope Control</h3>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <h4 className="text-sm font-medium text-[#0f1f3d] mb-1">In scope</h4>
+                <textarea rows={4} value={toLines(scope.inScope)} onChange={e => setScope(s => ({ ...s, inScope: parseLines(e.target.value) }))} className="w-full rounded-lg border border-slate-200 p-3 text-sm" placeholder="One item per line" />
+              </div>
+              <div>
+                <h4 className="text-sm font-medium text-[#0f1f3d] mb-1">Out of scope</h4>
+                <textarea rows={4} value={toLines(scope.outOfScope)} onChange={e => setScope(s => ({ ...s, outOfScope: parseLines(e.target.value) }))} className="w-full rounded-lg border border-slate-200 p-3 text-sm" placeholder="One item per line" />
+              </div>
+              <div>
+                <h4 className="text-sm font-medium text-[#0f1f3d] mb-1">Assumptions</h4>
+                <textarea rows={4} value={toLines(scope.assumptions)} onChange={e => setScope(s => ({ ...s, assumptions: parseLines(e.target.value) }))} className="w-full rounded-lg border border-slate-200 p-3 text-sm" placeholder="One item per line" />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+            <h3 className="text-lg font-semibold text-[#0f1f3d]">Handover & Acceptance</h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <h4 className="text-sm font-medium text-[#0f1f3d] mb-1">Acceptance criteria</h4>
+                <textarea rows={4} value={toLines(handover.acceptance)} onChange={e => setHandover(h => ({ ...h, acceptance: parseLines(e.target.value) }))} className="w-full rounded-lg border border-slate-200 p-3 text-sm" placeholder="One item per line" />
+              </div>
+              <div>
+                <h4 className="text-sm font-medium text-[#0f1f3d] mb-1">Client must provide</h4>
+                <textarea rows={4} value={toLines(handover.clientProvides)} onChange={e => setHandover(h => ({ ...h, clientProvides: parseLines(e.target.value) }))} className="w-full rounded-lg border border-slate-200 p-3 text-sm" placeholder="One item per line" />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+            <h3 className="text-lg font-semibold text-[#0f1f3d]">Risk Flags</h3>
+            {items.length === 0 ? (
+              <p className="text-sm text-slate-500">Run an audit to see risk flags.</p>
+            ) : detectRisks(text).length === 0 ? (
+              <p className="text-sm text-emerald-600">No major scope risks detected.</p>
+            ) : (
+              <ul className="space-y-1 text-sm text-rose-600">
+                {detectRisks(text).map(r => <li key={r}>• {r}</li>)}
+              </ul>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+            <h3 className="text-lg font-semibold text-[#0f1f3d]">Client Email Draft</h3>
+            <p className="text-sm text-slate-500">A polite message you can send to the client to clarify open points.</p>
+            <textarea rows={8} readOnly value={`Hi,\n\nThanks for sharing the brief. I reviewed it and a few points need clarification before I can quote accurately:\n\n${items.filter(i => i.status !== 'Confirmed').map((i, idx) => `${idx + 1}. ${i.question}`).join('\n')}\n\nOnce these are confirmed, I will send a scoped quote and timeline.\n\nBest regards` } className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" />
+            <button onClick={() => navigator.clipboard.writeText(`Hi,\n\nThanks for sharing the brief. I reviewed it and a few points need clarification before I can quote accurately:\n\n${items.filter(i => i.status !== 'Confirmed').map((i, idx) => `${idx + 1}. ${i.question}`).join('\n')}\n\nOnce these are confirmed, I will send a scoped quote and timeline.\n\nBest regards`).then(() => setNote('Email draft copied'))} className="rounded-lg bg-[#0f1f3d] hover:bg-[#1a3255] px-4 py-2 text-white text-sm font-medium transition">Copy email draft</button>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+            <h3 className="text-lg font-semibold text-[#0f1f3d]">Commercial Completeness</h3>
+            <p className="text-sm text-slate-500">How many commercial terms are confirmed.</p>
+            <div className="flex items-center gap-4">
+              <div className="text-3xl font-semibold text-[#0f1f3d]">{commercialStats(items).pct}%</div>
+              <div className="text-sm text-slate-500">{commercialStats(items).confirmed} of {COMMERCIAL_POINTS.length} confirmed</div>
+            </div>
+            <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-full bg-[#e8743b] transition-all" style={{ width: `${commercialStats(items).pct}%` }} />
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+            <h3 className="text-lg font-semibold text-[#0f1f3d]">Version History</h3>
+            <div className="flex gap-3">
+              <button onClick={() => {
+                const v: Version = { id: Date.now().toString(), at: new Date().toISOString(), brief, name }
+                setVersions(prev => [v, ...prev])
+                setNote('Version saved.')
+              }} className="rounded-lg bg-[#0f1f3d] hover:bg-[#1a3255] px-4 py-2 text-white text-sm font-medium transition">Save version</button>
+              {versions.length >= 2 && (
+                <button onClick={() => setShowDiff(true)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-[#0f1f3d] hover:bg-slate-50 transition">Compare versions</button>
+              )}
+            </div>
+            {versions.length > 0 && (
+              <ul className="text-xs text-slate-500 space-y-1">
+                {versions.slice(0, 5).map(v => <li key={v.id}>{new Date(v.at).toLocaleString()} — {v.name}</li>)}
+              </ul>
+            )}
+            {showDiff && versions.length >= 2 && (
+              <div className="rounded-xl bg-slate-50 p-4 max-h-64 overflow-auto text-xs font-mono">
+                {diffText(versions[1].brief, versions[0].brief).map((l, i) => (
+                  <div key={i} className={l.mark === 'add' ? 'text-emerald-700' : l.mark === 'del' ? 'text-rose-700' : 'text-slate-500'}>
+                    {l.mark === 'add' ? '+ ' : l.mark === 'del' ? '- ' : '  '}{l.text}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}
