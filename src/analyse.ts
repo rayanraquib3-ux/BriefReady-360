@@ -61,7 +61,7 @@ const rules: Rule[] = [
   [
     'Design style',
     2,
-    null,
+    /\b(clean|modern|premium|simple|minimal)(,?\s+(clean|modern|premium|simple|minimal))*\s+(look|design|aesthetic|style|feel)\b/i,
     /\b(clean|modern|premium|simple|minimal)(,?\s+(clean|modern|premium|simple|minimal))*\b/i,
     'Can you share two or three stores whose look you like?'
   ],
@@ -84,7 +84,7 @@ const rules: Rule[] = [
   [
     'GST invoicing',
     3,
-    null,
+    /\bgst\s+invoices?\b/i,
     /\bgst\b|\binvoices?\b/i,
     'Do you need GST invoices? Please describe the format.'
   ],
