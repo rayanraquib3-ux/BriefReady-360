@@ -206,7 +206,7 @@ function Dashboard() {
   }
 
   const nav = [
-    { k: 'dashboard', label: 'Dashboard' }, { k: 'new', label: 'New Scope Audit' }, { k: 'drafts', label: 'My Drafts' },
+    { k: 'dashboard', label: 'Dashboard' }, { k: 'new', label: 'Scope Audit' }, { k: 'drafts', label: 'My Drafts' },
     { k: 'saved', label: 'Saved Projects' }, { k: 'templates', label: 'Templates' }, { k: 'settings', label: 'Settings' }, { k: 'help', label: 'Help / Docs' },
   ]
   const activeProject = activeId ? projects.find((p: any) => p.id === activeId) ?? null : null
@@ -355,37 +355,37 @@ const TEMPLATES: { id: string; name: string; desc: string; sample: string }[] = 
     id: 'shopify',
     name: 'Shopify storefront',
     desc: 'E-commerce store with products, payments, shipping and a clean brand look.',
-    sample: 'Hi! I need a Shopify store for my candle brand, clean, modern look. UPI/card/COD checkout. Need it live before Diwali.',
+    sample: 'Hi! I need a Shopify store for my candle brand, clean, modern look. UPI/card/COD checkout. Need it live before Diwali. I will provide photos and descriptions. Client will pay for domain, hosting and paid apps. Shipping integration with Delhivery, pan-India. GST invoices required. Budget ₹45,000. 40 products and 3 variants each.',
   },
   {
     id: 'wordpress',
     name: 'WordPress website',
     desc: 'Marketing site with blog, contact forms and basic on-page SEO.',
-    sample: 'I need a WordPress site for my physiotherapy clinic. Six pages, online booking form, and a blog I can update myself. Roughly four weeks if that works.',
+    sample: 'I need a WordPress site for my physiotherapy clinic. Six pages, online booking form, and a blog I can update myself. Roughly four weeks if that works. Client provides content and images. Client pays for domain, hosting and paid plugins. Budget ₹25,000. Clean, modern design aesthetic.',
   },
   {
     id: 'branding',
     name: 'Logo & brand identity',
     desc: 'Logo, colour palette, typography and a simple usage guide.',
-    sample: 'We are a new coffee subscription brand. I need a logo, two typeface choices, brand colours, and a one-page guide my printer can follow.',
+    sample: 'We are a new coffee subscription brand. I need a logo, two typeface choices, brand colours, and a one-page guide my printer can follow. Client provides the brief and references. Client pays for any paid fonts. Budget ₹15,000. Deliverables by 15th November.',
   },
   {
     id: 'mobile',
     name: 'Mobile app (iOS / Android)',
     desc: 'Cross-platform app with login, notifications and a simple dashboard.',
-    sample: 'My fitness studio wants a phone app so members can book classes and pay. It needs to work on both iPhones and Android. What would that take in time and cost?',
+    sample: 'My fitness studio wants a phone app so members can book classes and pay. It needs to work on both iPhones and Android. What would that take in time and cost? Client will provide content. Client pays for hosting and store fees. Budget ₹1,50,000. Launch by 1st December. Clean, premium design.',
   },
   {
     id: 'landing',
     name: 'Landing page',
     desc: 'Single high-converting page with hero, features, form and analytics.',
-    sample: 'I need a landing page for a webinar signup. Headline, three benefit blocks, a short form, and it should load fast on mobile. Live in ten days.',
+    sample: 'I need a landing page for a webinar signup. Headline, three benefit blocks, a short form, and it should load fast on mobile. Live in ten days. Client provides copy and images. Client pays for domain and hosting. Budget ₹12,000. Clean, modern look.',
   },
   {
     id: 'integrations',
     name: 'API integration / automation',
     desc: 'Connect two tools and move data between them on a schedule.',
-    sample: 'Our spreadsheet and CRM are out of sync. I want leads from the website form to appear in the CRM automatically, twice a day. No custom code if possible.',
+    sample: 'Our spreadsheet and CRM are out of sync. I want leads from the website form to appear in the CRM automatically, twice a day. No custom code if possible. Client provides API keys. Client pays for any tool subscriptions. Budget ₹8,000. Done in two weeks.',
   },
 ]
 
@@ -578,7 +578,7 @@ function AuditWorkspace({ initial, bootstrap, defaultName, exportOpts, onSave, o
     <div className="space-y-6 max-w-5xl">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-semibold text-[#0f1f3d] tracking-tight">
-          {initial ? 'Edit Scope Audit' : bootstrap ? 'Scope Audit — Template' : 'New Scope Audit'}
+          {initial ? 'Edit Scope Audit' : bootstrap ? 'Scope Audit — Template' : 'Scope Audit'}
         </h2>
         <button onClick={onBack} className="text-sm text-slate-500 hover:text-[#0f1f3d] transition">← Back</button>
       </div>
