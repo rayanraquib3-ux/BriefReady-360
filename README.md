@@ -103,10 +103,49 @@ npm run build
 
 ### Supabase Integration (Optional)
 To enable cloud synchronization and persistent accounts:
-1. Create a Supabase project
+1. Create a Supabase project at [supabase.com](https://supabase.com)
 2. Add environment variables:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_KEY`
-3. Deploy to Netlify/Vercel with these environment variables
+   - `VITE_SUPABASE_URL` — Your Supabase project URL (e.g., `https://xyz.supabase.co`)
+   - `VITE_SUPABASE_KEY` — Your Supabase `anon` public API key
+3. Deploy to Netlify/Vercel with these environment variables set in the platform's environment configuration
 
 Without Supabase credentials, the app runs in secure demo mode with full functionality using localStorage.
+
+---
+
+## Configuration & External Services
+
+### Required Environment Variables
+| Variable | Description | Required | Source |
+|----------|-------------|----------|--------|
+| `VITE_SUPABASE_URL` | Supabase project URL | Optional (for cloud sync) | [Supabase Dashboard → Settings → API](https://supabase.com/dashboard) |
+| `VITE_SUPABASE_KEY` | Supabase `anon` public key | Optional (for cloud sync) | [Supabase Dashboard → Settings → API](https://supabase.com/dashboard) |
+
+### External Libraries & Sources Used
+All dependencies are installed via npm and bundled at build time — no runtime CDN calls.
+
+| Package | Version | Purpose | License | Source |
+|---------|---------|---------|---------|--------|
+| `react` / `react-dom` | 18.3.1 | UI framework | MIT | [npm](https://www.npmjs.com/package/react) |
+| `typescript` | 5.6.0 | Static typing | Apache-2.0 | [npm](https://www.npmjs.com/package/typescript) |
+| `vite` | 6.x | Build tool & dev server | MIT | [npm](https://www.npmjs.com/package/vite) |
+| `@vitejs/plugin-react` | 4.3.0 | React Fast Refresh | MIT | [npm](https://www.npmjs.com/package/@vitejs/plugin-react) |
+| `tailwindcss` | 4.x | Utility-first CSS | MIT | [npm](https://www.npmjs.com/package/tailwindcss) |
+| `@tailwindcss/vite` | 4.x | Vite plugin for Tailwind v4 | MIT | [npm](https://www.npmjs.com/package/@tailwindcss/vite) |
+| `react-router-dom` | 7.18.8 | Client-side routing | MIT | [npm](https://www.npmjs.com/package/react-router-dom) |
+| `@supabase/supabase-js` | 2.121.0 | Supabase client (auth, DB) | MIT | [npm](https://www.npmjs.com/package/@supabase/supabase-js) |
+| `lucide-react` | 1.98.0 | Icon library | ISC | [npm](https://www.npmjs.com/package/lucide-react) |
+| `clsx` | 2.1.1 | Conditional classNames | MIT | [npm](https://www.npmjs.com/package/clsx) |
+| `tailwind-merge` | 3.7.3 | Merge Tailwind classes | MIT | [npm](https://www.npmjs.com/package/tailwind-merge) |
+| `jspdf` | 4.2.1 | PDF generation | MIT | [npm](https://www.npmjs.com/package/jspdf) |
+| `docx` | 9.24.0 | DOCX generation (unused at runtime — HTML fallback used) | MIT | [npm](https://www.npmjs.com/package/docx) |
+| `framer-motion` | 15.1.0 | Animations (installed, available for future use) | MIT | [npm](https://www.npmjs.com/package/framer-motion) |
+
+### No External API Calls at Runtime
+- **No LLM/OpenAI/Anthropic keys** — analysis is 100% client-side regex rules
+- **No analytics/tracking** — privacy-first, no telemetry
+- **No CDN dependencies** — all CSS/JS bundled by Vite
+- **Supabase only used if credentials provided** — otherwise pure localStorage demo
+
+### License
+MIT License — see [LICENSE](LICENSE) for details (add if needed).
